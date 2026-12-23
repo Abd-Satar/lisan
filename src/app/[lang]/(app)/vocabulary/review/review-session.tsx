@@ -20,13 +20,14 @@ type Card = {
   ipa: string | null;
   pronunciation: string | null;
   definition: string;
+  definitionAr: string | null;
   exampleEn: string | null;
   exampleAr: string | null;
   box: number;
 };
 
 export function ReviewSession({ cards }: { cards: Card[] }) {
-  const { t, f, href } = useI18n();
+  const { locale, t, f, href } = useI18n();
   const [queue, setQueue] = useState(cards);
   const [revealed, setRevealed] = useState(false);
   const [stats, setStats] = useState({ knew: 0, again: 0, mastered: 0 });
@@ -151,9 +152,15 @@ export function ReviewSession({ cards }: { cards: Card[] }) {
                 <Pronunciation card={card} />
               </>
             )}
-            <p lang="en" dir="ltr" className="mx-auto mt-4 max-w-md text-sm">
-              {card.definition}
-            </p>
+            {locale === "ar" && card.definitionAr ? (
+              <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed" data-testid="card-definition">
+                {card.definitionAr}
+              </p>
+            ) : (
+              <p lang="en" dir="ltr" className="mx-auto mt-4 max-w-md text-sm" data-testid="card-definition">
+                {card.definition}
+              </p>
+            )}
             {(card.exampleEn || card.exampleAr) && (
               <div className="mx-auto mt-4 max-w-md space-y-1 rounded-xl bg-surface p-4">
                 {card.exampleEn && (

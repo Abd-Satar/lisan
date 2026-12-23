@@ -17,7 +17,7 @@ const MASTERY_STEPS = 4;
 const wiktionaryUrl = (word: string) => `https://en.wiktionary.org/wiki/${encodeURIComponent(word.replace(/ /g, "_"))}#English`;
 
 export function WordCard({ word }: { word: WordView }) {
-  const { t, f, alignStart } = useI18n();
+  const { locale, t, f, alignStart } = useI18n();
   const [open, setOpen] = useState(false);
   const [saved, setSaved] = useState(word.status !== null);
   const [pending, startTransition] = useTransition();
@@ -95,10 +95,16 @@ export function WordCard({ word }: { word: WordView }) {
 
       {open && (
         <div id={panelId} className="animate-fade border-t border-line bg-surface-2 px-4 py-5 sm:px-5">
-          {/* Definitions are English, as in a learner's dictionary. */}
-          <p lang="en" dir="ltr" className={cn("text-[0.95rem]", alignStart)}>
-            {word.definition}
-          </p>
+          {/* The Arabic interface shows the Arabic definition where there is one, else the English. */}
+          {locale === "ar" && word.definitionAr ? (
+            <p className={cn("text-[0.95rem] leading-relaxed", alignStart)} data-testid="word-definition">
+              {word.definitionAr}
+            </p>
+          ) : (
+            <p lang="en" dir="ltr" className={cn("text-[0.95rem]", alignStart)} data-testid="word-definition">
+              {word.definition}
+            </p>
+          )}
 
           {word.arabicAlt.length > 0 && (
             <p className="mt-3 text-sm text-muted">

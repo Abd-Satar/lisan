@@ -9,6 +9,8 @@ export type WordView = {
   arabicAlt: string[];
   partOfSpeech: string;
   definition: string;
+  /** Arabic definition for the Arabic interface; null for words not yet translated. */
+  definitionAr: string | null;
   exampleEn: string | null;
   exampleAr: string | null;
   ipa: string | null;
@@ -39,6 +41,7 @@ export function toWordView(w: WordRow, subjectLabels: Record<Subject, string>): 
     arabicAlt: w.arabicAlt,
     partOfSpeech: w.partOfSpeech,
     definition: w.definition,
+    definitionAr: w.definitionAr,
     exampleEn: w.exampleEn,
     exampleAr: w.exampleAr,
     ipa: w.ipa,

@@ -74,6 +74,28 @@ test("a word card opens to show definition, examples and the translator's note",
   await expect(page.getByText("expenditure")).toBeVisible(); // antonym
 });
 
+test("the Arabic interface shows Arabic definitions where there are some", async ({ page }) => {
+  await page.goto("/ar/vocabulary?q=revenue");
+  const card = page.locator("article").first();
+  await card.getByRole("button", { name: "عرض التفاصيل" }).click();
+  await expect(card.getByTestId("word-definition")).toHaveText("الدخل الذي تحصل عليه شركة أو حكومة.");
+
+  // Wiktionary words are not translated yet: their English definition shows instead.
+  await page.goto("/ar/vocabulary?q=nostalgia");
+  await page.locator("article").first().getByRole("button", { name: "عرض التفاصيل" }).click();
+  await expect(page.getByTestId("word-definition").first()).toHaveText(
+    "A bittersweet yearning for the things of the past.",
+  );
+
+  // Flashcards too, once the answer is shown.
+  await page.goto("/ar/vocabulary?q=revenue");
+  await page.getByRole("button", { name: "احفظ «revenue» في كلماتي" }).click();
+  await expect(page.getByRole("button", { name: "أزل «revenue» من كلماتي" })).toBeVisible();
+  await page.goto("/ar/vocabulary/review");
+  await page.getByRole("button", { name: /^اعرض/ }).click();
+  await expect(page.getByTestId("card-definition")).toHaveText("الدخل الذي تحصل عليه شركة أو حكومة.");
+});
+
 test("save words, then review them as flashcards", async ({ page }) => {
   await page.goto("/vocabulary?q=idiom");
   await page.getByRole("button", { name: "Save “idiom” to my words" }).click();

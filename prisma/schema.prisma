@@ -197,6 +197,8 @@ model Word {
   arabicAlt     String[]
   partOfSpeech  String
   definition    String
+  /// The definition in Arabic, shown in the Arabic interface. Null falls back to the English one.
+  definitionAr  String?
   /// Imported words may have no example, or only an English one.
   exampleEn     String?
   exampleAr     String?

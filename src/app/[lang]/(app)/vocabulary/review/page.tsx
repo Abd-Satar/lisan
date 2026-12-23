@@ -47,6 +47,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
           ipa: w.ipa,
           pronunciation: w.pronunciation,
           definition: w.definition,
+          definitionAr: w.definitionAr,
           exampleEn: w.exampleEn,
           exampleAr: w.exampleAr,
           box: w.box,
