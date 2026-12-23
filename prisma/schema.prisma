@@ -1,0 +1,307 @@
+// LISAN — database schema
+// Auth tables (User, Session, Account, Verification) follow the Better Auth core schema.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ───────────────────────────── Enums ─────────────────────────────
+
+enum Direction {
+  EN_AR
+  AR_EN
+}
+
+enum Difficulty {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+enum Subject {
+  GENERAL
+  LITERATURE
+  MEDIA
+  BUSINESS
+  ACADEMIC
+  SCIENTIFIC
+  CULTURAL
+}
+
+/// LISAN: written by the LISAN team. WIKTIONARY: adapted from English Wiktionary (CC BY-SA 4.0).
+enum WordSource {
+  LISAN
+  WIKTIONARY
+}
+
+enum WordStatus {
+  LEARNING
+  MASTERED
+}
+
+enum ActivityType {
+  EXERCISE_COMPLETED
+  WORD_SAVED
+  WORD_REVIEWED
+}
+
+// ───────────────────────────── Auth ─────────────────────────────
+
+model User {
+  id            String   @id
+  name          String
+  email         String   @unique
+  emailVerified Boolean  @default(false)
+  image         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // LISAN profile
+  dailyGoal Int        @default(3)
+  level     Difficulty @default(BEGINNER)
+  timezone  String     @default("Africa/Cairo")
+
+  sessions   Session[]
+  accounts   Account[]
+  attempts   Attempt[]
+  words        UserWord[]
+  activities   Activity[]
+  translations Translation[]
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+// ───────────────────────────── Translation Lab ─────────────────────────────
+
+model Exercise {
+  id               String     @id @default(cuid())
+  slug             String     @unique
+  title            String
+  /// Arabic title for the Arabic interface; empty falls back to the English title.
+  titleAr          String     @default("")
+  direction        Direction
+  difficulty       Difficulty
+  subject          Subject
+  /// Short brief: where the text appears and who reads it.
+  brief            String
+  briefAr          String     @default("")
+  sourceText       String
+  /// The model translation is first; the rest are acceptable alternatives.
+  suggestions      String[]
+  /// JSON: { source: string; options: { text: string; note: string }[] }[]
+  choices          Json
+  /// JSON: { source: string; accepted: string[] }[]
+  keyTerms         Json
+  /// The translation technique this exercise practises, e.g. "Modulation".
+  technique        String
+  techniqueAr      String     @default("")
+  estimatedMinutes Int        @default(5)
+  createdAt        DateTime   @default(now())
+
+  attempts Attempt[]
+
+  @@index([direction, difficulty, subject])
+  @@map("exercise")
+}
+
+enum GradeSource {
+  AUTO
+  AI
+}
+
+model Attempt {
+  id          String   @id @default(cuid())
+  userId      String
+  exerciseId  String
+  translation String
+  /// Share of key terms rendered with an accepted equivalent, 0–100.
+  termScore   Int
+  /// Student self-assessment after comparing: 1 needs work, 2 close, 3 confident.
+  selfRating  Int?
+  /// Overall grade, 0–100. Null for attempts made before grading existed.
+  grade       Int?
+  /// Who produced the grade: the automatic estimate or the AI grader.
+  gradeSource GradeSource?
+  /// JSON GradeDetail (see src/lib/grade.ts): criterion scores 1–5, feedback and notes.
+  gradeDetail Json?
+  createdAt   DateTime @default(now())
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exercise Exercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([exerciseId])
+  @@map("attempt")
+}
+
+// ───────────────────────────── Vocabulary ─────────────────────────────
+
+model Word {
+  id            String     @id @default(cuid())
+  slug          String     @unique
+  english       String
+  arabic        String
+  /// Other valid Arabic renderings, by context.
+  arabicAlt     String[]
+  partOfSpeech  String
+  definition    String
+  /// Imported words may have no example, or only an English one.
+  exampleEn     String?
+  exampleAr     String?
+  /// IPA transcription, e.g. /əˈkɒmədeɪt/
+  ipa           String?
+  /// Syllable guide for learners, e.g. "uh-KOM-uh-dayt"
+  pronunciation String?
+  synonyms      String[]
+  antonyms      String[]
+  /// A translator's note: false friends, register, collocations.
+  usageNote     String?
+  subject       Subject
+  level         Difficulty
+  /// Where the entry comes from. Wiktionary entries are CC BY-SA 4.0 and must be credited.
+  source        WordSource @default(LISAN)
+
+  learners UserWord[]
+
+  @@index([level, subject])
+  @@index([subject, source])
+  @@map("word")
+}
+
+/// A text the learner translated with the Translator (by Claude). Kept so they can return to it;
+/// they can clear the list. Also counts towards the hourly AI limit.
+model Translation {
+  id           String    @id @default(cuid())
+  userId       String
+  direction    Direction
+  sourceText   String
+  translation  String
+  /// Other valid renderings, for words and short phrases.
+  alternatives String[]
+  /// Translator notes: [{ source, rendering, explanation }], written in notesLocale.
+  notes        Json
+  notesLocale  String
+  createdAt    DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("translation")
+}
+
+/// A word the learner has saved. Review progress is kept per direction in WordReview.
+model UserWord {
+  userId    String
+  wordId    String
+  /// MASTERED once the word is mastered in both directions.
+  status    WordStatus @default(LEARNING)
+  createdAt DateTime   @default(now())
+
+  user    User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  word    Word         @relation(fields: [wordId], references: [id], onDelete: Cascade)
+  reviews WordReview[]
+
+  @@id([userId, wordId])
+  @@map("user_word")
+}
+
+/// Flashcard progress for one saved word in one direction (Leitner system).
+/// EN_AR shows the English word and asks for the Arabic; AR_EN the reverse.
+model WordReview {
+  userId         String
+  wordId         String
+  direction      Direction
+  /// Leitner box, 0–5. Higher boxes are reviewed less often; 4 and above is mastered.
+  box            Int       @default(0)
+  dueAt          DateTime  @default(now())
+  reviewCount    Int       @default(0)
+  lastReviewedAt DateTime?
+
+  userWord UserWord @relation(fields: [userId, wordId], references: [userId, wordId], onDelete: Cascade)
+
+  @@id([userId, wordId, direction])
+  @@index([userId, direction, dueAt])
+  @@map("word_review")
+}
+
+// ───────────────────────────── Activity ─────────────────────────────
+
+model Activity {
+  id        String       @id @default(cuid())
+  userId    String
+  type      ActivityType
+  /// What the activity was about: an exercise title or an English word. The interface adds the verb.
+  label     String
+  href      String?
+  createdAt DateTime     @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("activity")
+}
+
+// ───────────────────────────── Rate limiting (Better Auth) ─────────────────────────────
+
+/// Request counters for Better Auth's rate limiter. Kept in the database so the
+/// limits hold across serverless instances.
+model RateLimit {
+  id          String @id
+  key         String @unique
+  count       Int
+  lastRequest BigInt
+
+  @@map("rate_limit")
+}

@@ -1,0 +1,231 @@
+@import "tailwindcss";
+
+/* ───────────────────────── Design tokens ───────────────────────── */
+
+@theme {
+  /* Brand */
+  --color-navy-950: #0d1828;
+  --color-navy-900: #14243a;
+  --color-navy-800: #1e3250;
+  --color-navy-700: #2d4466;
+  --color-navy-300: #9fb0c6;
+  --color-navy-100: #e3e8ef;
+
+  --color-teal-800: #0b625c;
+  --color-teal-700: #0f7c74; /* text and filled buttons: AA on white and cream */
+  --color-teal-600: #159a91; /* brand accent, large marks */
+  --color-teal-200: #a9ddd7;
+  --color-teal-100: #d3efeb;
+  --color-teal-50: #ebf7f5;
+
+  --color-cream-50: #fbfaf6;
+  --color-cream-100: #f7f5ef;
+  --color-cream-200: #efebe1;
+  --color-cream-300: #e4dfd2;
+
+  --color-amber-700: #8e5713;
+  --color-amber-600: #b8741f; /* second chart series; validated against teal-600 */
+  --color-amber-50: #fbf2e4;
+
+  /* Semantic colours. Components use these; [data-theme="dark"] below redefines them. */
+  --color-canvas: #f7f5ef; /* page background */
+  --color-surface: #ffffff; /* cards */
+  --color-surface-2: #fbfaf6; /* quiet panels inside a page */
+  --color-sunken: #efebe1; /* wells, tracks, skeletons */
+  --color-faint: #e4dfd2; /* separators and empty marks */
+  --color-ink: #14243a;
+  --color-muted: #5d6573; /* secondary text, 5.9:1 on cream */
+  --color-subtle: #7d8491; /* tertiary text, large or non-essential only */
+  --color-line: #e4dfd2;
+  --color-line-strong: #9fb0c6; /* hover and focus borders */
+  /* "Strong" is the primary fill: navy in light mode, cream in dark mode. */
+  --color-strong: #14243a;
+  --color-strong-hover: #1e3250;
+  --color-on-strong: #f7f5ef;
+  --color-on-strong-muted: #9fb0c6;
+  --color-on-strong-accent: #a9ddd7;
+  /* The brand panel stays navy in both modes. */
+  --color-panel: #14243a;
+  --color-accent: #0f7c74; /* teal text and icons */
+  --color-accent-strong: #0b625c;
+  --color-accent-soft: #ebf7f5;
+  --color-accent-muted: #d3efeb;
+  --color-warn: #8e5713;
+  --color-warn-soft: #fbf2e4;
+  --color-danger: #b42318;
+  --color-danger-soft: #fdf0ee;
+  /* Chart series, validated as a pair for each mode. */
+  --color-series-1: #159a91;
+  --color-series-2: #b8741f;
+  --color-logo-tile: #14243a;
+
+  /* Type */
+  --font-sans: var(--font-plex-arabic), ui-sans-serif, system-ui, sans-serif;
+  /* Arabic glyphs fall through to Naskh, so headings work in both scripts. */
+  --font-display: var(--font-newsreader), var(--font-noto-naskh), Georgia, "Times New Roman", serif;
+  --font-naskh: var(--font-noto-naskh), var(--font-plex-arabic), serif;
+
+  --radius-card: 1.25rem;
+
+  --animate-rise: rise 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-fade: fade 300ms ease-out both;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+
+/* ───────────────────────── Dark theme ─────────────────────────
+   Set by the inline script in the root layout before first paint. Each value is
+   chosen for the dark canvas, not flipped automatically. */
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --color-canvas: #0c1420;
+  --color-surface: #131d2b;
+  --color-surface-2: #172233;
+  --color-sunken: #1d293b;
+  --color-faint: #2f3c51;
+  --color-ink: #ece8de;
+  --color-muted: #a6aebb;
+  --color-subtle: #818b9b;
+  --color-line: #243145;
+  --color-line-strong: #4a5d7c;
+  --color-strong: #ece8de;
+  --color-strong-hover: #ffffff;
+  --color-on-strong: #14243a;
+  --color-on-strong-muted: #2d4466;
+  --color-on-strong-accent: #0b625c;
+  --color-panel: #183152;
+  --color-accent: #5cc7bc;
+  --color-accent-strong: #86d8cf;
+  --color-accent-soft: #10302f;
+  --color-accent-muted: #17443f;
+  --color-warn: #e3a55a;
+  --color-warn-soft: #33260f;
+  --color-danger: #f6877c;
+  --color-danger-soft: #3a1a18;
+  --color-series-1: #2bb0a5;
+  --color-series-2: #c98734;
+  --color-logo-tile: #1e3a5f;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+}
+
+/* ───────────────────────── Base ───────────────────────── */
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    @apply bg-canvas text-ink font-sans antialiased;
+    font-feature-settings: "kern";
+  }
+
+  /* Arabic content (text marked lang="ar" inside the page) reads best in Naskh with
+     generous line height. The Arabic interface itself stays in Plex Sans Arabic. */
+  [lang="ar"]:not(html) {
+    font-family: var(--font-naskh);
+    line-height: 1.9;
+  }
+
+  /* Letter-spacing breaks the joins between Arabic letters. */
+  html[lang="ar"] [class*="tracking-"]:not(.keep-tracking),
+  html[lang="ar"] .eyebrow {
+    letter-spacing: 0;
+  }
+
+  /* Naskh needs more room than Newsreader's tight display leading. */
+  html[lang="ar"] .font-display:not([lang="en"]) {
+    line-height: 1.45;
+  }
+
+  ::selection {
+    background: var(--color-accent-muted);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-teal-600);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 1ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 1ms !important;
+    }
+  }
+}
+
+/* ───────────────────────── Components ───────────────────────── */
+
+@layer components {
+  .card {
+    @apply rounded-[var(--radius-card)] border border-line bg-surface;
+  }
+
+  .eyebrow {
+    @apply text-xs font-semibold tracking-[0.14em] text-accent uppercase;
+  }
+
+  .btn {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold whitespace-nowrap transition-[background-color,color,box-shadow,transform] duration-150 select-none active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply bg-strong text-on-strong hover:bg-strong-hover;
+  }
+  .btn-accent {
+    @apply bg-teal-700 text-white hover:bg-teal-800;
+  }
+  .btn-secondary {
+    @apply border border-line bg-surface text-ink hover:border-line-strong hover:bg-surface-2;
+  }
+  .btn-ghost {
+    @apply text-ink hover:bg-sunken;
+  }
+  .btn-on-dark {
+    @apply bg-cream-100 text-navy-900 hover:bg-white;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-muted;
+  }
+
+  .input {
+    @apply block w-full rounded-xl border border-line bg-surface px-4 py-3 text-base text-ink placeholder:text-subtle transition-shadow outline-none focus:border-teal-600 focus:ring-4 focus:ring-accent-muted;
+  }
+
+  .label {
+    @apply mb-1.5 block text-sm font-medium text-ink;
+  }
+}
+
+/* Utility for safe-area padding on installed PWAs. */
+@utility pb-safe {
+  padding-bottom: max(env(safe-area-inset-bottom), 0.5rem);
+}
