@@ -3,13 +3,14 @@ import fs from "node:fs";
 import path from "node:path";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
+import { pgConfig } from "../src/lib/db-config";
 import type { Difficulty, Subject } from "../src/generated/prisma/enums";
 import { exercises } from "../src/content/exercises";
 import { exercisesAr } from "../src/content/exercises-ar";
 import { vocabulary } from "../src/content/vocabulary";
 
 const prisma = new PrismaClient({
-  adapter: new PrismaPg({ connectionString: process.env.DIRECT_URL ?? process.env.DATABASE_URL }),
+  adapter: new PrismaPg(pgConfig(process.env.DIRECT_URL ?? process.env.DATABASE_URL)),
 });
 
 /** A word adapted from Wiktionary by scripts/wiktionary/build.ts (CC BY-SA 4.0). */

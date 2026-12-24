@@ -66,6 +66,8 @@ The browser tests use the database in `DATABASE_URL` and create a fresh account 
 2. In `.env` (and later in Vercel), set:
    - `DATABASE_URL`: the **transaction pooler** URL (port 6543) with `?pgbouncer=true`. The app uses it at runtime.
    - `DIRECT_URL`: the **session pooler** or direct URL (port 5432). Prisma migrations and the seed use it (see `prisma.config.ts`).
+
+   Connections to Supabase always use SSL and verify the server against Supabase's root certificate (`src/lib/supabase-ca.ts`, from **Project Settings → Database → SSL Configuration**; it is public and valid until April 2031). Without it, node-postgres rejects Supabase's certificate as self-signed. For another provider with its own certificate authority, set `DATABASE_CA_CERT` to its PEM text.
 3. Apply the schema and content:
    ```bash
    npm run db:deploy

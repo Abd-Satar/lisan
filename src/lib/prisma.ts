@@ -1,6 +1,7 @@
 import "server-only";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@/generated/prisma/client";
+import { pgConfig } from "@/lib/db-config";
 
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient; prismaClass?: typeof PrismaClient };
 
@@ -8,7 +9,7 @@ function createClient() {
   // DATABASE_POOL_MAX caps connections per instance. On Vercel with Supabase's pooler a small
   // pool is enough; the local `prisma dev` database needs 1, as it accepts one connection at a time.
   const max = Number(process.env.DATABASE_POOL_MAX) || undefined;
-  const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL, max });
+  const adapter = new PrismaPg(pgConfig(process.env.DATABASE_URL, { max }));
   return new PrismaClient({ adapter });
 }
 
