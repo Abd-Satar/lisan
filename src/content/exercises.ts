@@ -1,5 +1,6 @@
 import type { KeyTerm, TranslationChoice } from "@/lib/content-types";
 import { moreExercises } from "./exercises-more";
+import { thirdExercises } from "./exercises-third";
 
 export type ExerciseSeed = {
   slug: string;
@@ -1079,4 +1080,4 @@ const firstExercises: ExerciseSeed[] = [
   },
 ];
 
-export const exercises: ExerciseSeed[] = [...firstExercises, ...moreExercises];
+export const exercises: ExerciseSeed[] = [...firstExercises, ...moreExercises, ...thirdExercises];

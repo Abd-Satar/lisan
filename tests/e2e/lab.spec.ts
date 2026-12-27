@@ -11,7 +11,7 @@ test("the exercise list comes in a new order on each visit", async ({ page }) =>
   };
   const first = await order();
   expect(first.length).toBeGreaterThan(5);
-  // Two shuffles of 42 exercises practically never match; three tries rule out the odd coincidence.
+  // Two shuffles of 63 exercises practically never match; three tries rule out the odd coincidence.
   let changed = false;
   for (let i = 0; i < 3 && !changed; i++) changed = (await order()).join() !== first.join();
   expect(changed).toBe(true);
@@ -33,9 +33,10 @@ test("filters exercises by direction, level and subject", async ({ page }) => {
 
   // Every subject has every level in both directions.
   await page.goto("/lab?subject=literature&level=beginner");
-  await expect(cards).toHaveCount(2);
+  await expect(cards).toHaveCount(3);
   await expect(page.locator('a[href="/en/lab/little-boat"]')).toContainText("The little boat");
   await expect(page.locator('a[href="/en/lab/grandmothers-stories"]')).toContainText("Grandmother's stories");
+  await expect(page.locator('a[href="/en/lab/old-cat"]')).toContainText("The old cat");
 });
 
 test("translate English → Arabic, then review suggestions, choices and key terms", async ({ page }) => {
