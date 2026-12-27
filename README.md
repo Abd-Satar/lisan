@@ -81,6 +81,27 @@ The browser tests use the database in `DATABASE_URL` and create a fresh account 
 2. Add these environment variables: `DATABASE_URL`, `DIRECT_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` (your production URL, e.g. `https://lisan.vercel.app`), `RESEND_API_KEY` and `EMAIL_FROM` (a sender on a domain verified in Resend; without them, password-reset emails aren't sent), `ANTHROPIC_API_KEY` for AI grading (optional), and, optionally, `DATABASE_POOL_MAX` (for example `5`).
 3. Run `npm run db:deploy` against the production database whenever you add a migration.
 
+## Backups
+
+Supabase's free plan keeps no backups, so make your own. Set `BACKUP_DATABASE_URL` in `.env` to the production session-pooler URL (the same value as `DIRECT_URL`; only the backup script reads it), then:
+
+```bash
+npm run db:backup                                           # writes backups/lisan-supabase-<UTC time>.json.gz
+npm run db:restore -- backups/<file>                        # into DATABASE_URL (local), which must be empty
+npm run db:restore -- backups/<file> --replace              # empties the target first
+```
+
+- **What's in a backup.** Every table in one consistent snapshot, except sign-in sessions, password-reset tokens and rate-limit counters, so after a restore everyone signs in again. It takes a few seconds and about 1 MB.
+- **Keep it private.** It holds learners' names, emails and password hashes. `backups/` is git-ignored; don't put it in a shared folder. Keep a few recent files and delete older ones.
+- **How often.** Weekly, and before any risky change such as a new migration.
+- **Restore safety.** The restore needs the target to have exactly the backup's migrations, refuses a database that already has data unless you pass `--replace`, and refuses one that isn't on this computer unless you pass `--production`. It runs in one transaction and compares every row with the backup before committing. A restore into production looks like this (PowerShell):
+  ```powershell
+  $env:RESTORE_DATABASE_URL = "<the Supabase session-pooler URL>"
+  npm run db:restore -- backups\<file> --replace --production
+  Remove-Item Env:RESTORE_DATABASE_URL
+  ```
+  Try it on the local database first.
+
 ## Word bank
 
 Besides the 30 words in `src/content/vocabulary.ts`, the bank holds 7,000 words adapted from [English Wiktionary](https://en.wiktionary.org/), 1,000 per field, in `prisma/data/wiktionary-words.json`. The seed loads them with the rest.
@@ -106,6 +127,7 @@ prisma/
   seed.ts                Loads src/content and prisma/data into the database
   data/                  wiktionary-words.json: the imported word bank (CC BY-SA 4.0)
 scripts/wiktionary/      Fetches and builds the Wiktionary word bank
+scripts/backup/          npm run db:backup and db:restore (+ unit tests)
 src/
   app/
     page.tsx             Landing page

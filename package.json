@@ -13,9 +13,11 @@
     "db:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
+    "db:backup": "tsx scripts/backup/backup.ts",
+    "db:restore": "tsx scripts/backup/restore.ts",
     "icons": "node scripts/generate-icons.mjs",
     "test": "npm run test:unit",
-    "test:unit": "tsx --test \"src/**/*.test.ts\"",
+    "test:unit": "tsx --test \"src/**/*.test.ts\" \"scripts/**/*.test.ts\"",
     "test:e2e": "playwright test"
   },
   "dependencies": {

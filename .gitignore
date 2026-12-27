@@ -57,3 +57,6 @@ next-env.d.ts
 
 # Vercel project link (created by vercel link)
 /.vercel
+
+# Database backups (npm run db:backup): they hold learners' emails and password hashes
+/backups
